@@ -381,10 +381,24 @@ var name = codeText(resource.code) || "Result";
 var when = dateSuffix(observationDate(resource));
 var quantity = resource.valueQuantity;
 if (quantity && quantity.value != null) {
-return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "") + when;
+return name + ": " + formatQuantity(quantity) + when;
 }
+// Some results, like blood pressure, keep their numbers in parts (components).
+var parts = (resource.component || []).filter(function (part) {
+return part.valueQuantity && part.valueQuantity.value != null;
+}).map(function (part) {
+return codeText(part.code) + " " + formatQuantity(part.valueQuantity);
+});
+if (parts.length) return name + ": " + parts.join(", ") + when;
+if (resource.valueCodeableConcept) return name + ": " + codeText(resource.valueCodeableConcept) + when;
 if (resource.valueString) return name + ": " + resource.valueString + when;
-return name + when;
+return name + ": no value recorded" + when;
+}
+
+// Rounds long decimals (77.0933458694567 becomes 77.1) so results are easy to read.
+function formatQuantity(quantity) {
+var value = Math.round(quantity.value * 10) / 10;
+return value + (quantity.unit ? " " + quantity.unit : "");
 }
 
 function formatName(patient) {
