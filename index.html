@@ -168,14 +168,14 @@ fillList("prep-allergies", data.allergies, allergyLine, "allergies",
 "No allergies recorded in this record. This does not mean you have no allergies.");
 fillList("prep-kidney", latestPerTest(data.kidney), resultLine, "kidney",
 "No creatinine or eGFR results found in this record. This does not mean the test was never done.");
-fillList("prep-medications", data.medications.filter(isActive), medicationName, "medications",
+fillList("prep-medications", uniqueByName(data.medications.filter(isActive), medicationName), medicationName, "medications",
 "No active medications recorded in this record.");
 
 // Full summary
 fillList("problems", data.problems, function (item) { return codeText(item.code); }, "problems");
 fillList("allergies", data.allergies, allergyLine, "allergies",
 "No allergies recorded in this record. This does not mean you have no allergies.");
-fillList("medications", data.medications, medicationName, "medications");
+fillList("medications", uniqueByName(data.medications, medicationName), medicationName, "medications");
 fillList("immunizations", data.immunizations, function (item) {
 return codeText(item.vaccineCode) + dateSuffix(item.occurrenceDateTime);
 }, "immunizations");
@@ -211,6 +211,17 @@ var reaction = (item.reaction || [])[0];
 var manifestation = reaction && (reaction.manifestation || [])[0];
 if (manifestation) text += " (reaction: " + codeText(manifestation) + ")";
 return text;
+}
+
+// The same medication can be prescribed many times (refills), so show each name once.
+function uniqueByName(items, label) {
+var seen = {};
+return items.filter(function (item) {
+var name = label(item);
+if (seen[name]) return false;
+seen[name] = true;
+return true;
+});
 }
 
 function isActive(med) {
